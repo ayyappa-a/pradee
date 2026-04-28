@@ -1,0 +1,165 @@
+/**
+ * Global CSS
+ * Premium design system with glassmorphism and gradients
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-text-primary;
+    font-feature-settings: 'rlig' 1 'calt' 1;
+  }
+
+  /* Custom scrollbar styling */
+  ::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-surface;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-primary-accent rounded-lg;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-secondary-accent;
+  }
+}
+
+@layer components {
+  /* Glassmorphism card */
+  .glass-card {
+    @apply relative overflow-hidden rounded-2xl backdrop-blur-md border border-white border-opacity-10 bg-white bg-opacity-5 shadow-glass;
+  }
+
+  .glass-card::before {
+    content: '';
+    @apply absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+  }
+
+  /* Premium button */
+  .btn-premium {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-medium transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+    box-shadow: 0 8px 20px rgba(124, 58, 237, 0.3);
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(124, 58, 237, 0.4);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%);
+  }
+
+  /* Ambient gradient background */
+  .ambient-gradient {
+    background: linear-gradient(135deg, #0b1020 0%, #111827 50%, #1a1f3a 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ambient-gradient::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(124, 58, 237, 0.1) 0%,
+      transparent 70%
+    );
+    animation: float 15s ease-in-out infinite;
+  }
+
+  .ambient-gradient::after {
+    content: '';
+    position: absolute;
+    bottom: -50%;
+    left: -50%;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(6, 182, 212, 0.1) 0%,
+      transparent 70%
+    );
+    animation: float 20s ease-in-out infinite reverse;
+  }
+
+  /* Soft shadow */
+  .soft-shadow {
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Smooth transition */
+  .smooth-transition {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  /* Privacy badge */
+  .privacy-badge {
+    @apply inline-flex items-center gap-1 rounded-full bg-green-500 bg-opacity-10 px-3 py-1 text-xs font-medium text-green-400 border border-green-500 border-opacity-20;
+  }
+
+  /* Wellness card */
+  .wellness-card {
+    @apply glass-card p-5 hover:border-primary-accent hover:border-opacity-30 transition-all duration-300 cursor-pointer;
+  }
+
+  .wellness-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  25% {
+    transform: translateY(-20px) translateX(10px);
+  }
+  50% {
+    transform: translateY(-40px) translateX(20px);
+  }
+  75% {
+    transform: translateY(-20px) translateX(10px);
+  }
+}
+
+/* Animations */
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.5s ease-out;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-soft {
+    animation: pulseSoft 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}

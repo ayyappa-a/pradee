@@ -1,0 +1,316 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model - main caregiver/user
+model User {
+  id            String    @id @default(cuid())
+  clerkId       String    @unique
+  email         String    @unique
+  firstName     String?
+  lastName      String?
+  avatar        String?
+  bio           String?
+  
+  // Location data
+  latitude      Float?
+  longitude     Float?
+  lastLocation  DateTime?
+  
+  // Wellness tracking
+  wellnessScore Float     @default(75.0)
+  stressLevel   String    @default("moderate") // low, moderate, high
+  lastCheckIn   DateTime?
+  inactivityDuration Int @default(0) // in minutes
+  
+  // Settings
+  privacyConsent Boolean @default(false)
+  notificationsEnabled Boolean @default(true)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Relations
+  conversations Conversation[]
+  journalEntries JournalEntry[]
+  careCircle    CareContact[]
+  wellnessInsights WellnessInsight[]
+  stressAnalysis StressAnalysis[]
+  healthResources HealthResource[]
+}
+
+// Conversation model - chat history
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String?
+  // Stress indicators from this conversation
+  stressScore Float @default(0.0)
+  sentimentAverage Float @default(0.0)
+  
+  // Message count tracks frequency of venting
+  messageCount Int @default(0)
+  lastMessageTime DateTime?
+  
+  // Duration of conversation
+  durationMinutes Int @default(0)
+  
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Relations
+  messages  Message[]
+}
+
+// Message model - individual chat messages
+model Message {
+  id              String    @id @default(cuid())
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  role            String    // "user" or "assistant"
+  content         String    @db.Text
+  
+  // AI Analysis fields
+  sentiment       String?   // positive, neutral, negative
+  sentimentScore  Float?    // -1 to 1
+  stressIndicators String?  @db.Text // JSON array of detected indicators
+  emotionTokens   String?   @db.Text // JSON array of emotion tags
+  
+  // Voice metadata (if voice input)
+  voiceUrl        String?
+  voiceDuration   Int?
+  
+  createdAt       DateTime  @default(now())
+  
+  @@index([conversationId])
+}
+
+// Journal Entry model - auto-saved conversation summaries
+model JournalEntry {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String
+  summary   String    @db.Text
+  fullText  String    @db.Text
+  
+  // Mood tracking
+  mood      String    // "energized", "calm", "tired", "overwhelmed", "sad"
+  moodScore Float     @default(0.0) // 1-10 scale
+  
+  // Tags for easy filtering
+  tags      String[]  @default([])
+  
+  // AI-detected themes
+  themes    String[]  @default([])
+  
+  // Stress indicators in this entry
+  stressLevel String  @default("normal") // normal, elevated, high
+  burnoutRisk Float @default(0.0)
+  
+  // Wellness suggestions for this day
+  suggestions String[] @default([])
+  
+  date      DateTime  @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([userId, date])
+}
+
+// Wellness Insight model - AI-generated insights
+model WellnessInsight {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      String    // "trend", "pattern", "alert", "suggestion"
+  title     String
+  description String  @db.Text
+  
+  // Data backing the insight
+  dataPoints String[]
+  severity  String    @default("info") // info, warning, alert
+  
+  // Actionable recommendations
+  recommendation String?
+  resources String[]  @default([])
+  
+  // Display settings
+  hidden    Boolean   @default(false)
+  dismissed Boolean   @default(false)
+  
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([userId, createdAt])
+}
+
+// Stress Analysis model - detailed analysis records
+model StressAnalysis {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Analysis metrics
+  overallScore Float
+  sentimentScore Float
+  emotionVolatility Float
+  negativeWordFrequency Float
+  ventingFrequency Float
+  
+  // Detected patterns
+  detectedPatterns String[] @default([])
+  burnoutIndicators String[] @default([])
+  
+  // Contextual data
+  timeOfDay String
+  dayOfWeek String
+  analysisWindow String // "1h", "24h", "7d", "30d"
+  
+  // Recommendations
+  suggestedActions String[] @default([])
+  resourceRecommendations String[] @default([])
+  
+  // Visibility
+  visible   Boolean   @default(false) // false = hidden from user
+  
+  analyzedAt DateTime  @default(now())
+  createdAt DateTime  @default(now())
+  
+  @@index([userId, analyzedAt])
+}
+
+// Care Circle model - trusted contacts for delegation
+model CareContact {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name      String
+  relationship String // "family", "friend", "professional", "volunteer"
+  email     String?
+  phone     String?
+  
+  // Task categories they can help with
+  helpCategories String[] @default([])
+  
+  // Notification preferences
+  notifyOnSuggestion Boolean @default(false)
+  
+  // Track when suggested
+  lastSuggestedAt DateTime?
+  delegationCount Int @default(0)
+  
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([userId])
+}
+
+// Health Resources model - location-aware resources
+model HealthResource {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      String    // "clinic", "therapy", "support_group", "park", "cafe", "quiet_space"
+  name      String
+  description String? @db.Text
+  
+  // Location data
+  latitude  Float
+  longitude Float
+  address   String
+  
+  // Contact info
+  phone     String?
+  website   String?
+  email     String?
+  
+  // Google Maps data
+  placeId   String?
+  rating    Float?
+  reviews   Int?
+  
+  // Distance from user (calculated)
+  distance  Float?
+  
+  // User engagement
+  saved     Boolean   @default(false)
+  viewed    Boolean   @default(false)
+  lastViewed DateTime?
+  
+  // Metadata
+  tags      String[]  @default([])
+  source    String    @default("maps") // "maps", "manual", "recommendation"
+  
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([userId, type])
+}
+
+// Activity Log model - track user behavior for passive detection
+model ActivityLog {
+  id        String    @id @default(cuid())
+  userId    String
+  
+  // Activity type
+  activityType String // "app_open", "message_sent", "location_checked", etc
+  
+  // Duration tracking
+  sessionDuration Int? // in minutes
+  
+  // Device data
+  deviceInfo String? @db.Text // JSON
+  
+  // Contextual
+  context   String? @db.Text // JSON
+  
+  createdAt DateTime  @default(now())
+}
+
+// Wellness Suggestion model - micro-nudges generated by AI
+model WellnessSuggestion {
+  id        String    @id @default(cuid())
+  
+  type      String    // "hydration", "rest", "breathing", "stretch", "outdoor", "delegate"
+  message   String    @db.Text
+  emoji     String?
+  
+  // Trigger conditions
+  triggerType String
+  triggerThreshold Float?
+  
+  // Effectiveness tracking
+  accepted  Int       @default(0)
+  dismissed Int       @default(0)
+  
+  createdAt DateTime  @default(now())
+}
+
+// Audit Log model - for privacy & compliance
+model AuditLog {
+  id        String    @id @default(cuid())
+  userId    String
+  
+  action    String
+  resource  String
+  details   String    @db.Text
+  ipAddress String?
+  
+  createdAt DateTime  @default(now())
+}
